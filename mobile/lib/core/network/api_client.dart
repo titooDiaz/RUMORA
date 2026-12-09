@@ -143,6 +143,12 @@ class RumoraApiClient {
     }
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.connectionError) {
+      final base = _dio.options.baseUrl;
+      if (AppConfig.enableDevLogin) {
+        return ApiException(
+          'No se pudo conectar con $base. Verifica que el backend esté corriendo (`npm run dev` en backend/) y que el dispositivo alcance esa dirección.',
+        );
+      }
       return ApiException('No se pudo conectar con el servidor de RUMORA. Verifica tu conexión.');
     }
     return ApiException(e.message ?? 'Error inesperado', statusCode: e.response?.statusCode);
