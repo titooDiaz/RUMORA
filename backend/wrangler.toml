@@ -1,0 +1,30 @@
+name = "rumora-api"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ENVIRONMENT = "development"
+API_VERSION = "1.0.0"
+MEDIA_STORAGE_MODE = "r2"
+ADMIN_BOOTSTRAP_USERNAME = "miguelitodiaz169"
+CORS_ORIGINS = "*"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rumora-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "rumora-media"
+
+[env.production]
+name = "rumora-api-prod"
+[env.production.vars]
+ENVIRONMENT = "production"
+API_VERSION = "1.0.0"
+MEDIA_STORAGE_MODE = "disabled"
+ADMIN_BOOTSTRAP_USERNAME = "miguelitodiaz169"
+CORS_ORIGINS = "https://admin.rumora.app"
