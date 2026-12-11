@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../core/config/app_config.dart';
@@ -99,6 +100,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
       if (idToken == null || idToken.isEmpty) {
         throw Exception('No se recibió idToken de Google. Configura GOOGLE_SERVER_CLIENT_ID.');
       }
+      await FirebaseAuth.instance.signInWithCredential(
+        GoogleAuthProvider.credential(
+          idToken: idToken,
+          accessToken: auth.accessToken,
+        ),
+      );
       final res = await api.post('/api/v1/auth/google', data: {
         'idToken': idToken,
         'platform': _platformName(),
@@ -163,12 +170,14 @@ class AuthNotifier extends StateNotifier<AuthState> {
       await api.post('/api/v1/auth/logout?all=$allDevices');
     } catch (_) {}
     await storage.clear();
+    await FirebaseAuth.instance.signOut();
     state = const AuthState(initialized: true);
   }
 
   Future<void> deleteAccount() async {
     await api.delete('/api/v1/auth/account');
     await storage.clear();
+    await FirebaseAuth.instance.signOut();
     state = const AuthState(initialized: true);
   }
 }

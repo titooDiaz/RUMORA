@@ -11,7 +11,8 @@ class AppConfig {
 
   static const String googleServerClientId = String.fromEnvironment(
     'GOOGLE_SERVER_CLIENT_ID',
-    defaultValue: '',
+    defaultValue:
+        '269749108907-q2tujh7cseofjfua62hahn52amohtnvm.apps.googleusercontent.com',
   );
 
   static const String appVersion = '1.0.0';

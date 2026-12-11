@@ -33,6 +33,7 @@ cd mobile
 flutter pub get
 # Emulador Android (10.0.2.2 apunta al localhost del host):
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8787 --dart-define=ENABLE_DEV_LOGIN=true
+# GOOGLE_SERVER_CLIENT_ID ya tiene el OAuth Client ID Web de RUMORA como valor predeterminado.
 ```
 
 ---
@@ -85,11 +86,16 @@ npx wrangler deploy --env production
    ```
 3. El rol `super_admin` queda persistido en `admin_roles` y auditado en `audit_logs`. Cualquier intento posterior devuelve HTTP 409.
 
-### 2.5. Google OAuth 2.0 & Firebase Cloud Messaging (Plan Spark Gratuito)
-1. Crear proyecto en Firebase Console (plan Spark, sin tarjeta).
-2. Registrar app Android (`co.rumora.app`) con SHA-1 de debug/release -> colocar `google-services.json` en `mobile/android/app/` (ignorado por Git).
-3. Registrar app iOS (`co.rumora.app`) -> colocar `GoogleService-Info.plist` en `mobile/ios/Runner/` y configurar `REVERSED_CLIENT_ID` en `Info.plist`.
-4. Agregar los Client IDs (Web, Android, iOS) separados por coma en el secreto `GOOGLE_CLIENT_IDS` del Worker.
+### 2.5. Firebase Authentication (Plan Spark) & Firebase Cloud Messaging
+1. En Firebase Console, abre **Authentication > Sign-in method**, habilita **Google**, elige el correo de asistencia y guarda. No vincules facturación si quieres permanecer en Spark.
+2. En **Project settings > General**, selecciona la app Android `co.rumora.rumora` y añade las huellas SHA-1 y SHA-256. Para obtener las huellas debug en Linux, ejecuta `keytool -list -v -alias androiddebugkey -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android`. Añade también las huellas de la clave de release antes de publicar.
+3. Vuelve a descargar `google-services.json` después de activar Google y actualizar las huellas. Registra/selecciona la app iOS `co.rumora.rumora` y descarga también el `GoogleService-Info.plist` actualizado.
+4. Coloca los archivos en `mobile/android/app/google-services.json` y `mobile/ios/Runner/GoogleService-Info.plist`. Ambos están excluidos por `.gitignore`; no los subas a Git.
+5. El OAuth Client ID Web de RUMORA ya está configurado como valor predeterminado en Flutter y en `backend/.dev.vars.example`. En producción, pega ese mismo ID al ejecutar `npx wrangler secret put GOOGLE_CLIENT_IDS --env production`. Si agregas más audiencias, sepáralas por comas. El Client ID no es un secreto; nunca incluyas un Client Secret en la app.
+6. El `REVERSED_CLIENT_ID` del plist está registrado como URL scheme de iOS en `Info.plist`.
+7. El cliente inicia sesión en Firebase Authentication con Google y sigue enviando el ID token de Google al Worker. El Worker conserva la autorización, las sesiones y los datos de negocio en D1; Firebase Authentication no sustituye el backend.
+8. Firebase Authentication es el único servicio Firebase usado en esta arquitectura Spark. Firestore, Cloud Functions y Firebase Storage no forman parte del despliegue actual; las operaciones de negocio siguen en el Worker y las imágenes permanecen deshabilitadas en producción hasta configurar almacenamiento.
+9. Para notificaciones push, el Worker puede continuar usando FCM HTTP v1. Configura las credenciales de servicio como secretos de Cloudflare; nunca las guardes en el cliente ni en Git.
 
 ---
 
@@ -101,6 +107,7 @@ cd mobile
 flutter build apk --release --dart-define=API_BASE_URL=https://tu-worker.workers.dev
 flutter build appbundle --release --dart-define=API_BASE_URL=https://tu-worker.workers.dev
 ```
+- Google Sign-In usa el OAuth Client ID Web configurado como valor público predeterminado en `AppConfig`. Puedes sobrescribirlo con `--dart-define=GOOGLE_SERVER_CLIENT_ID=...` si compilas para otro proyecto.
 - **Google Play Console:** requiere pago único de US\$25 al publicar oficialmente. Para pilotos locales (UIS/Bucaramanga) puede distribuirse el APK firmado a 0 COP.
 
 ### iOS (IPA, TestFlight y App Store)

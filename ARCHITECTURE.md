@@ -64,8 +64,9 @@ flowchart TD
    - Todo DTO público pasa por un serializador estricto (`sanitizePublicAuthor`) que **nunca** incluye `author_id`, `username`, `avatar_url` ni `pseudonym` cuando `identity_mode = 'anonymous'`. En su lugar emite un alias efímero determinista por publicación (ej. `Anónimo #4821` derivado con HMAC+postId) para permitir conversaciones coherentes en comentarios sin revelar la identidad real.
    - Los moderadores comunitarios ven únicamente la vista pública anonimizada. Solo un administrador global (`super_admin` o `global_moderator`) ante un reporte de daño grave puede ejecutar un procedimiento auditado (`audit_logs`) de investigación interna.
 6. **Autenticación y Sesiones:**
-   - Login con Google OAuth 2.0: el cliente envía el `id_token` de Google al backend (`POST /api/v1/auth/google`).
+   - Login móvil con Google mediante Firebase Authentication; el cliente envía el `id_token` de Google al backend (`POST /api/v1/auth/google`), que continúa verificando la identidad y manteniendo las sesiones de la API.
    - El servidor verifica firma criptográfica (JWKS de Google con caché en memoria / endpoint oficial de verificación), `aud` (Client IDs permitidos), `iss` y expiración `exp`. Nunca se confía en claims enviados por el cliente.
+   - Los perfiles y datos de producto siguen almacenados en Cloudflare D1; Firebase Authentication no reemplaza la base de datos ni la lógica de servidor en esta arquitectura gratuita.
    - El backend emite:
      - **Access Token JWT (HS256, Web Crypto API):** vida corta (15 minutos), contiene `sub` (userId), `sid` (sessionId), `roles`.
      - **Refresh Token opaco (256 bits aleatorios):** almacenado en `sessions` únicamente como hash `SHA-256`, con rotación obligatoria en cada renovación (`POST /api/v1/auth/refresh`) y detección de reutilización (revoca la familia de sesiones si se reusa un token rotado).
