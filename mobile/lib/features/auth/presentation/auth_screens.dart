@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/config/app_config.dart';
 import '../../../core/theme/rumora_theme.dart';
 import '../../../shared/providers/app_providers.dart';
 
@@ -45,7 +44,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               CircleAvatar(
                 radius: 38,
                 backgroundColor: RumoraColors.white,
-                child: Icon(Icons.forum_rounded, size: 38, color: RumoraColors.turquoise),
+                child: Icon(Icons.forum_rounded,
+                    size: 38, color: RumoraColors.turquoise),
               ),
               SizedBox(height: 16),
               Text(
@@ -60,7 +60,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               SizedBox(height: 6),
               Text(
                 'Descubre lo que está pasando cerca de ti',
-                style: TextStyle(color: Color(0xFF1F544E), fontWeight: FontWeight.w600),
+                style: TextStyle(
+                    color: Color(0xFF1F544E), fontWeight: FontWeight.w600),
               ),
               SizedBox(height: 24),
               CircularProgressIndicator(color: Color(0xFF0E3531)),
@@ -93,7 +94,8 @@ class WelcomeScreen extends StatelessWidget {
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.location_city_rounded, size: 44, color: Color(0xFF0E3531)),
+                  Icon(Icons.location_city_rounded,
+                      size: 44, color: Color(0xFF0E3531)),
                   SizedBox(height: 16),
                   Text(
                     'RUMORA',
@@ -183,17 +185,6 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _emailCtrl = TextEditingController(text: 'estudiante@rumora.local');
-  final _usernameCtrl = TextEditingController(text: 'vecino_bga');
-  bool _showDev = false;
-
-  @override
-  void dispose() {
-    _emailCtrl.dispose();
-    _usernameCtrl.dispose();
-    super.dispose();
-  }
-
   Future<void> _afterAuth() async {
     if (!mounted) return;
     final user = ref.read(authProvider).user;
@@ -232,58 +223,32 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFF3F3),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: RumoraColors.danger.withValues(alpha: 0.4)),
+                  border: Border.all(
+                      color: RumoraColors.danger.withValues(alpha: 0.4)),
                 ),
-                child: Text(auth.error!, style: const TextStyle(color: RumoraColors.danger, fontSize: 13)),
+                child: Text(auth.error!,
+                    style: const TextStyle(
+                        color: RumoraColors.danger, fontSize: 13)),
               ),
             ElevatedButton.icon(
               onPressed: auth.loading
                   ? null
                   : () async {
-                      final ok = await ref.read(authProvider.notifier).signInWithGoogle();
+                      final ok = await ref
+                          .read(authProvider.notifier)
+                          .signInWithGoogle();
                       if (ok) await _afterAuth();
                     },
               icon: const Icon(Icons.login_rounded),
-              label: Text(auth.loading ? 'Verificando...' : 'Continuar con Google'),
+              label: Text(
+                  auth.loading ? 'Verificando...' : 'Continuar con Google'),
             ),
             const SizedBox(height: 16),
             const Text(
-              'Verificamos tu token de Google directamente en el servidor. Nunca almacenamos tu contraseña.',
+              'Firebase Authentication verifica tu identidad. Nunca almacenamos tu contraseña.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: RumoraColors.textSecondary),
             ),
-            if (AppConfig.enableDevLogin) ...[
-              const SizedBox(height: 28),
-              OutlinedButton(
-                onPressed: () => setState(() => _showDev = !_showDev),
-                child: Text(_showDev ? 'Ocultar acceso de pruebas local' : 'Acceso rápido local (Dev)'),
-              ),
-              if (_showDev) ...[
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _emailCtrl,
-                  decoration: const InputDecoration(labelText: 'Correo local'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _usernameCtrl,
-                  decoration: const InputDecoration(labelText: 'Nombre de usuario'),
-                ),
-                const SizedBox(height: 12),
-                ElevatedButton(
-                  onPressed: auth.loading
-                      ? null
-                      : () async {
-                          final ok = await ref.read(authProvider.notifier).signInDev(
-                                email: _emailCtrl.text,
-                                username: _usernameCtrl.text,
-                              );
-                          if (ok) await _afterAuth();
-                        },
-                  child: const Text('Entrar en modo local'),
-                ),
-              ],
-            ],
           ],
         ),
       ),

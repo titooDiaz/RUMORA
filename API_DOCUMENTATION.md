@@ -1,19 +1,18 @@
 # RUMORA — Documentación de la API REST
 
-**Base URL Local:** `http://localhost:8787`  
-**Especificación OpenAPI 3.1 en vivo:** `GET /api/v1/openapi.json`  
+**Base URL de producción:** `https://rumora-ae053.web.app`
+**Backend:** Firebase Hosting rewrite `/api/**` → Cloud Function `api` (`us-central1`)
 **Health Check:** `GET /api/v1/health`
 
 ## Autenticación
-Todos los endpoints protegidos requieren encabezado:
-`Authorization: Bearer <accessToken>`
+Todos los endpoints protegidos requieren un Firebase ID token:
+`Authorization: Bearer <firebaseIdToken>`. El token se obtiene del usuario
+autenticado en Firebase Authentication y se valida en Cloud Functions.
 
-- `POST /api/v1/auth/google` — Intercambia `idToken` de Google OAuth verificado en servidor por `accessToken` (15m) + `refreshToken` (30d rotativo).
-- `POST /api/v1/auth/dev-login` — Solo disponible en `ENVIRONMENT=development|test` (HTTP 403 en producción).
-- `POST /api/v1/auth/refresh` — Rota el refresh token y revoca la familia completa si detecta reutilización.
-- `POST /api/v1/auth/logout?all=true|false` — Cierra sesión actual o todas.
-- `GET /api/v1/auth/me` — Devuelve perfil, roles administrativos reales desde D1 y preferencias.
-- `DELETE /api/v1/auth/account` — Eliminación de cuenta y datos personales (Ley 1581).
+- `POST /api/v1/auth/firebase` — Aprovisiona o devuelve el perfil asociado al Firebase ID token.
+- `POST /api/v1/auth/logout?all=true|false` — Limpia tokens de dispositivo; `all=true` también revoca los refresh tokens Firebase.
+- `GET /api/v1/auth/me` — Devuelve perfil y preferencias de la cuenta autenticada.
+- `DELETE /api/v1/auth/account` — Eliminación de la cuenta Firebase y limpieza de datos asociados.
 
 ## Módulos Principales
 - **Usuarios y Perfiles:** `PATCH /api/v1/users/me`, `PATCH /api/v1/users/me/preferences`, `GET /api/v1/users/search`, `GET /api/v1/users/:username`, `POST/DELETE /api/v1/users/:id/follow`, `POST/DELETE /api/v1/users/:id/block`, `GET /api/v1/users/me/blocks`.

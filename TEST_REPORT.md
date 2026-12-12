@@ -1,30 +1,31 @@
-# RUMORA — Informe de Pruebas Integrales (FASE 23 y FASE 24.5)
+# RUMORA — Validación de la migración Firebase
 
-**Fecha de ejecución:** 2026-12-08  
-**Entorno:** Linux Mint 22.3 (`x86_64`), Node `v24.21.0`, OpenJDK `17.0.20.1`, Flutter `3.50.2` (Dart `3.14.2`), Wrangler `3.114.17`, Android SDK (`platforms` 34/35/36/37, `build-tools` 36.0.0, NDK `28.2.13676358`)
+## Resultados
 
----
+| Componente | Verificación | Resultado |
+|---|---|---|
+| Cloud Functions | `npm --prefix backend run build` | ✅ PASS |
+| Backend completo | `npm --prefix backend run typecheck` | ✅ PASS |
+| Backend | `npm --prefix backend test` | ✅ 38/38 pruebas PASS (6 archivos) |
+| Panel web | `npm ci` y build Vite/TypeScript con variables Firebase de prueba | ✅ PASS |
+| Flutter | `dart pub get` | ✅ PASS |
+| Dart afectado | Diagnósticos de los archivos móviles editados | ✅ Sin errores |
+| Configuración Firebase | JSON, reglas e índices revisados; `git diff --check` | ✅ PASS |
 
-## 1. Resumen Ejecutivo de Verificaciones Ejecutadas
+El build del panel usó valores de configuración de prueba; no valida el inicio de
+sesión contra un proyecto Firebase real. Las pruebas backend cubren rutas,
+notificaciones FCM, control de frecuencia, anuncios y el contrato con dobles de
+prueba, no una instancia de Firestore/Storage real.
 
-| Suite | Comando Ejecutado | Resultado | Evidencia |
-|---|---|---|---|
-| **Migraciones SQLite desde DB vacía** | `python3 sqlite3` + `CI=true npm --prefix backend run db:migrate:local` | ✅ **PASS** | 34 tablas, 43 ubicaciones Bucaramanga/Metro/UIS, 89 comandos ejecutados vía `wrangler d1 migrations apply --local` (`0001 ✅`, `0002 ✅`) |
-| **Backend TypeScript Check** | `npm --prefix backend run typecheck` | ✅ **PASS** | 0 errores de tipado en 17 módulos y middleware |
-| **Backend Pruebas Unitarias** | `npm --prefix backend test` (`tests/unit.test.ts`) | ✅ **7 / 7 PASS** | Analizador contextual de daño, validación magic bytes + strip EXIF JPEG, motor de recomendaciones geográficas y diversidad |
-| **Backend Integración y Seguridad** | `npm --prefix backend test` (`tests/integration-and-security.test.ts`) | ✅ **6 / 6 PASS** | Auth/OAuth, rotación y detección reuso de tokens, dev-login 403 en prod, Ley 1581 borrado, ubicación sin GPS, anonimato estricto en posts/comentarios/búsqueda/perfil/moderación comunitaria, comunidades privadas y solicitudes, encuestas, reacciones deduplicadas, mapa k-anónimo (`k>=3`), bootstrap único `miguelitodiaz169`, publicidad nativa cada 8–12 posts, balance financiero separado (`estimated/invoiced/collected` + mano de obra), R2 EXIF strip, tendencias, preferencias notificaciones, apelaciones y bloqueos |
-| **Panel Administrativo Web** | `npm --prefix admin run build` | ✅ **PASS** | `tsc -b && vite build` sin errores, 0 vulnerabilidades npm, bundle `dist/assets/index-*.js` (51.06 KB gzip) |
-| **Flutter Static Analysis** | `flutter analyze --no-fatal-infos` | ✅ **PASS** | 0 errores, 0 advertencias en 25 pantallas, GoRouter, Riverpod, Dio y widgets |
-| **Flutter Unit & Widget Tests** | `flutter test` (`mobile/test/widget_test.dart`) | ✅ **5 / 5 PASS** | `PublicAuthor`, `RumoraUser` RBAC desde backend, `WelcomeScreen` (regresión corregida), `RumoraPostCard` + `RumoraPollWidget`, `RumoraAdCard` |
-| **Android APK Debug** | `flutter build apk --debug` | ✅ **PASS** | Generado y verificado ZIP válido: `mobile/build/app/outputs/flutter-apk/app-debug.apk` (154 MB) |
-| **Android APK Release** | `flutter build apk --release` | ✅ **PASS** | Generado con exit code 0 en 16.4s: `mobile/build/app/outputs/flutter-apk/app-release.apk` (55.0 MB) |
-| **Android AAB Release** | `flutter build appbundle --release` | ⚠️ **Generado con aviso de strip** | Generado y verificado ZIP válido: `mobile/build/app/outputs/bundle/release/app-release.aab` (52 MB); Flutter reportó aviso de strip de símbolos nativos con NDK 28.2 (pendiente firma keystore de release para Play Store) |
-| **Compilación iOS (.ipa)** | Requiere macOS + Xcode | ⚠️ **NO EJECUTABLE EN LINUX** | Proyecto `mobile/ios/` configurado (`Info.plist`, permisos, `Runner.xcodeproj`) y workflow `.github/workflows/ci.yml` (`macos-latest`) listo para ejecutar en macOS |
+## Validación pendiente
 
----
+- Flutter CLI no está disponible en este entorno; no se ejecutaron
+  `flutter analyze`, `flutter test` ni builds Android/iOS.
+- No se ejecutaron Firebase Emulators ni pruebas contra una base desplegada.
+- No se hizo deploy. Faltan Blaze, configuración de Auth/Firestore/Storage y
+  valores de la app Web, además de iniciar sesión en Firebase CLI.
+- El despacho real de push requiere tokens de dispositivos registrados y la
+  configuración APNs para iOS; no se probó la entrega en dispositivos.
 
-## 2. Regresión Detectada y Corregida
-
-- **Hallazgo:** `WelcomeScreen` falló el widget test inicial con `RenderFlex overflowed by 19 pixels on the bottom` en viewport compacto (`800x600`).
-- **Corrección:** Se reemplazó `Column + Spacer` por `ListView` dentro de `SafeArea` en `mobile/lib/features/auth/presentation/auth_screens.dart`.
-- **Verificación posterior:** `flutter test` pasó **5 / 5** sin errores de layout.
+Consulta [PROJECT_STATUS.md](./PROJECT_STATUS.md) y
+[DEPLOYMENT.md](./DEPLOYMENT.md) para los bloqueos y pasos del propietario.

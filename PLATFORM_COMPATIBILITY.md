@@ -37,9 +37,9 @@ Se verificaron las cuotas gratuitas oficiales vigentes (diciembre 2026):
 - **Repositorios privados (Plan Free):** Crédito mensual equivalente a ~2,000 minutos Linux o **~193–200 minutos macOS/mes** (multiplicador 10x sobre minutos macOS).
 - **Concurrencia:** Hasta 5 jobs macOS concurrentes en plan gratuito.
 - **Uso en RUMORA:** Se incluye el workflow `.github/workflows/ci.yml` con:
-  - Job `backend-and-admin` en `ubuntu-latest` (migraciones D1, tests Vitest, build React Admin).
-  - Job `mobile-android` en `ubuntu-latest` (`flutter analyze`, `flutter test`, `flutter build apk --debug`).
-  - Job `mobile-ios` en `macos-latest` (`flutter pub get`, `pod install`, `flutter build ios --no-codesign --debug`) activable en push a `main` o manualmente (`workflow_dispatch`) para cuidar los minutos si el repo es privado.
+  - Job `backend-and-admin` en `ubuntu-latest` (typecheck/tests de Firebase Functions y build del panel React).
+  - Job `mobile-android` en `ubuntu-latest` (`flutter analyze`, `flutter test` y build Android si está disponible la configuración Firebase).
+  - Job `mobile-ios` en `macos-latest` (`flutter pub get`, `flutter test` y build iOS sin firma si está disponible la configuración Firebase).
 
 ### Opción B (Complementaria): Codemagic (Plan Free personal)
 - **Cuota gratuita:** **500 minutos/mes** en Mac mini M2 (8 cores, 12 GB RAM).
@@ -54,20 +54,22 @@ Se verificaron las cuotas gratuitas oficiales vigentes (diciembre 2026):
 |---|---|---|---|
 | **25 Pantallas UI** | Base Flutter única (`mobile/lib/`) | Base Flutter única (`mobile/lib/`) | ✅ 100% compartida |
 | **Navegación y gestos** | GoRouter + `FadeUpwardsPageTransitionsBuilder` + `SafeArea` | GoRouter + `CupertinoPageTransitionsBuilder` (swipe-back nativo) + `SafeArea` | ✅ Paridad completa |
-| **Autenticación Google** | `google_sign_in` + verificación server-side en Worker | `google_sign_in` + `REVERSED_CLIENT_ID` en `Info.plist` + verificación server-side | ✅ Código listo (requiere Client IDs prod) |
+| **Autenticación Google** | Firebase Authentication + verificación del ID token en Cloud Functions | Firebase Authentication + URL scheme OAuth en `Info.plist` + verificación server-side | ⚠️ Requiere configurar las apps Firebase de producción |
 | **Ubicación opcional** | `ACCESS_COARSE_LOCATION` (sin `ACCESS_BACKGROUND_LOCATION`) + selector manual | `NSLocationWhenInUseUsageDescription` (sin `Always`) + selector manual | ✅ Paridad completa |
 | **Cámara / Galería** | `image_picker` (compresión 72% + máx. 1280px + strip EXIF) | `image_picker` + `NSPhotoLibraryUsageDescription` / `NSCameraUsageDescription` | ✅ Paridad completa |
-| **Notificaciones Push** | `POST_NOTIFICATIONS` + registro token FCM `platform: android` | `UIBackgroundModes: remote-notification` + registro token FCM `platform: ios` | ✅ Backend + Cliente listos (requiere Firebase prod) |
+| **Notificaciones Push** | `POST_NOTIFICATIONS` + registro del token FCM | `UIBackgroundModes: remote-notification` + registro del token FCM | ⚠️ Requiere proyecto Firebase y configuración APNs |
 | **Mapas** | `flutter_map` + OpenStreetMap/OpenFreeMap + atribución visible + k-anonimato | `flutter_map` + OpenStreetMap/OpenFreeMap + atribución visible + k-anonimato | ✅ Paridad 100% Dart |
-| **Almacenamiento seguro** | `flutter_secure_storage` (EncryptedSharedPreferences / Keystore) | `flutter_secure_storage` (iOS Keychain) | ✅ Paridad completa |
+| **Persistencia de sesión** | Firebase Authentication administra la sesión del SDK | Firebase Authentication administra la sesión del SDK | ⚠️ Depende de la configuración nativa Firebase |
 | **Compilación verificada** | Compilación APK/AAB ejecutada localmente en Linux | Verificación `flutter build ios --release --no-codesign` definida en `.github/workflows/ci.yml` (`macos-latest`) | ⚠️ iOS requiere runner macOS/Xcode |
 
 ---
 
 ## 5. Costos Inevitables de Publicación en Tiendas (Informativo)
 
-El desarrollo, pruebas y backend tienen un costo de **0 COP**. La publicación oficial en tiendas de aplicaciones conlleva tarifas de terceros inevitables (verificadas en documentación oficial):
+La operación del backend Firebase no se garantiza gratuita: Cloud Functions requiere
+el plan Blaze y otros servicios pueden facturar según consumo. La publicación
+oficial en tiendas de aplicaciones también conlleva tarifas de terceros:
 
 - **Google Play Console:** US\$25 (pago único de por vida).
 - **Apple Developer Program:** US\$99/año (suscripción anual requerida para App Store y TestFlight).
-- **Alternativa inicial a costo 0 COP para pruebas cerradas Android:** Distribución directa de APK firmado para testers locales en Bucaramanga/UIS antes de pagar Google Play.
+- **Alternativa para pruebas cerradas Android:** Distribución directa de APK firmado antes de publicar en Google Play.

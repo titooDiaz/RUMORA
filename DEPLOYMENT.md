@@ -1,118 +1,109 @@
-# RUMORA — Manual de Instalación, Administración y Despliegue (FASE 24)
+# RUMORA — Instalación y despliegue en Firebase
 
-**Presupuesto inicial:** `0 COP` (Cloudflare Free Tier + Firebase Spark + OpenFreeMap/OSM + GitHub Actions).
+RUMORA usa Firebase Authentication, Cloud Functions, Firestore, Cloud Storage,
+Firebase Cloud Messaging y Firebase Hosting. La API y la persistencia de negocio
+se ejecutan en Firebase; no hace falta iniciar un Worker ni una base de datos
+local para usar la aplicación.
 
----
+## Requisitos
 
-## 1. Instalación y Ejecución Local
+- Node.js 22 para Cloud Functions.
+- Firebase CLI y acceso de propietario/editor al proyecto `rumora-ae053`.
+- Flutter para compilar las aplicaciones móviles.
+- Plan Blaze para desplegar Cloud Functions y habilitar los servicios que lo
+  requieran. Configura alertas de presupuesto y evalúa un spend cap de Cloud
+  Functions; puede pausar la API y el reporte de consumo puede retrasarse.
 
-### 1.1. Backend (Cloudflare Workers + D1 + R2 local)
+## Preparación inicial en Firebase Console
+
+1. Confirma el proyecto `rumora-ae053` y vincula facturación (Blaze).
+2. En **Authentication**, habilita el proveedor Google y agrega los dominios
+   autorizados donde se publicará Hosting y el panel.
+3. Crea la base de datos Firestore predeterminada en `us-central1`.
+4. Habilita Cloud Storage y crea/selecciona el bucket predeterminado.
+5. Registra una app web Firebase. Guarda `apiKey`, `authDomain` y `appId` de la
+   configuración web; son valores públicos de cliente, no claves de servicio.
+6. Para Android/iOS, registra las apps con identificador `co.rumora.rumora`,
+   descarga `google-services.json` y `GoogleService-Info.plist`, y configúralos
+   localmente. No subas esos archivos al repositorio.
+7. Registra las huellas SHA-1 y SHA-256 de las claves Android debug y release en
+   Firebase. Después de cambiar huellas o proveedores, vuelve a descargar
+   `google-services.json`.
+8. Comprueba que el OAuth Client ID Web de Google usado por Flutter corresponde
+   al proyecto Firebase. Si compilas contra otro proyecto, configura
+   `GOOGLE_SERVER_CLIENT_ID` con `--dart-define`; nunca incluyas un Client Secret
+   en la app.
+9. Para notificaciones iOS, configura la clave APNs en la sección de Cloud
+   Messaging de Firebase.
+
+Las reglas de Firestore y Storage niegan el acceso directo desde clientes. Las
+operaciones de negocio deben pasar por la API autenticada de Cloud Functions.
+No descargues ni distribuyas claves de cuentas de servicio: Functions usa su
+identidad de servicio administrada.
+
+## Compilar y desplegar
+
+Desde la raíz del repositorio, configura las variables web y despliega:
+
 ```bash
-cd backend
-cp .dev.vars.example .dev.vars
-# Edita .dev.vars con secretos aleatorios locales
-npm install
-npm run db:migrate:local
-npm run dev
-# API disponible en http://localhost:8787
-# Health: http://localhost:8787/api/v1/health
-# OpenAPI: http://localhost:8787/api/v1/openapi.json
+export VITE_FIREBASE_API_KEY="valor-de-la-app-web"
+export VITE_FIREBASE_AUTH_DOMAIN="rumora-ae053.firebaseapp.com"
+export VITE_FIREBASE_PROJECT_ID="rumora-ae053"
+export VITE_FIREBASE_APP_ID="id-de-la-app-web"
+
+firebase login
+firebase use rumora-ae053
+firebase functions:secrets:set ADMIN_BOOTSTRAP_SECRET
+firebase functions:secrets:set ANALYTICS_SALT
+firebase deploy --only firestore:rules,firestore:indexes,storage,functions,hosting
 ```
 
-### 1.2. Panel Administrativo (React + Vite)
-```bash
-cd admin
-npm install
-VITE_API_URL=http://localhost:8787 npm run dev
-# Disponible en http://localhost:5173
-```
+Introduce ambos secretos en el prompt interactivo de Firebase CLI; no los pegues
+en el chat ni los guardes en el repositorio. La Function los declara como
+Secret Manager bindings.
 
-### 1.3. Aplicación Móvil (Flutter — Android e iOS)
+El predeploy compila Cloud Functions y el panel. Hosting sirve el panel web y
+redirige `/api/**` a la función `api` en `us-central1`. El panel y la app móvil
+usan el rewrite de Hosting para llegar a la API. En producción, deja
+`VITE_API_URL` vacío para que el panel use ese rewrite. No configures una URL
+`localhost`.
+
+Para un despliegue desde CI, agrega las cuatro variables `VITE_FIREBASE_*` como
+variables del repositorio y proporciona los archivos de configuración móviles
+como secretos Base64 `FIREBASE_ANDROID_CONFIG_BASE64` y
+`FIREBASE_IOS_CONFIG_BASE64`. Los secretos nunca deben imprimirse en logs.
+
+## Desarrollo sin backend local
+
+La app móvil usa Cloud Functions por defecto en debug y release. El panel puede
+ejecutarse con Vite y apuntar a la función desplegada; no es necesario iniciar
+un Worker ni D1. No definas `API_BASE_URL` ni `VITE_API_URL` con una dirección
+local.
+
+Los emuladores de Firebase son opcionales para pruebas aisladas. No se requieren
+para compilar ni para usar una instalación conectada al proyecto Firebase.
+
+## Compilación móvil
+
 ```bash
 cd mobile
 flutter pub get
-# Emulador Android (10.0.2.2 apunta al localhost del host):
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8787 --dart-define=ENABLE_DEV_LOGIN=true
-# GOOGLE_SERVER_CLIENT_ID ya tiene el OAuth Client ID Web de RUMORA como valor predeterminado.
+flutter build appbundle --release
 ```
 
----
+Para iOS se requiere macOS y Xcode:
 
-## 2. Despliegue a Producción (Intervención Humana Requerida)
-
-Los pasos siguientes requieren credenciales propias del propietario del proyecto:
-
-### 2.1. Cloudflare D1 y Worker
-```bash
-cd backend
-npx wrangler login
-npx wrangler d1 create rumora-db
-# Copiar el database_id generado en backend/wrangler.toml
-npx wrangler d1 migrations apply rumora-db --remote
-# Configurar secretos (NUNCA subirlos a Git):
-npx wrangler secret put JWT_SECRET --env production
-npx wrangler secret put ANON_SALT --env production
-npx wrangler secret put ANALYTICS_SALT --env production
-npx wrangler secret put GOOGLE_CLIENT_IDS --env production
-npx wrangler secret put ADMIN_BOOTSTRAP_SECRET --env production
-# Opcionales para FCM HTTP v1:
-npx wrangler secret put FCM_PROJECT_ID --env production
-npx wrangler secret put FCM_CLIENT_EMAIL --env production
-npx wrangler secret put FCM_PRIVATE_KEY --env production
-npx wrangler deploy --env production
-```
-
-### 2.2. Cloudflare R2 (Opcional según decisión de método de pago)
-- Cloudflare R2 ofrece 10 GB/mes gratis, pero **exige método de pago registrado** y no aplica hard-cap automático.
-- Por defecto `wrangler.toml` deja `MEDIA_STORAGE_MODE = "disabled"` en producción para garantizar **0 cargos inesperados**.
-- Para habilitar imágenes en producción:
-  1. Activar R2 en Cloudflare Dashboard y crear el bucket `rumora-media`.
-  2. Cambiar `MEDIA_STORAGE_MODE = "r2"` en `[env.production.vars]` y redesplegar.
-  3. Monitorear la pestaña **Dashboard & Cuotas** en el Panel Admin + alertas de Cloudflare Dashboard.
-
-### 2.3. Panel Administrativo en Cloudflare Pages
-1. Conectar el repositorio GitHub a Cloudflare Pages (plan gratuito).
-2. Root directory: `admin` | Build command: `npm run build` | Output directory: `dist`.
-3. Variable de entorno: `VITE_API_URL=https://tu-worker.workers.dev`.
-
-### 2.4. Bootstrap Seguro del Superadministrador (`miguelitodiaz169`)
-1. Inicia sesión con Google OAuth en RUMORA o en el Panel Admin y asegúrate de que tu perfil tenga `username = "miguelitodiaz169"`.
-2. Ejecuta el formulario de activación en el Panel Admin o realiza una única petición autenticada:
-   ```bash
-   curl -X POST https://tu-worker.workers.dev/api/v1/admin/bootstrap \
-     -H "Authorization: Bearer <ACCESS_TOKEN>" \
-     -H "Content-Type: application/json" \
-     -d '{"bootstrapSecret":"<ADMIN_BOOTSTRAP_SECRET>"}'
-   ```
-3. El rol `super_admin` queda persistido en `admin_roles` y auditado en `audit_logs`. Cualquier intento posterior devuelve HTTP 409.
-
-### 2.5. Firebase Authentication (Plan Spark) & Firebase Cloud Messaging
-1. En Firebase Console, abre **Authentication > Sign-in method**, habilita **Google**, elige el correo de asistencia y guarda. No vincules facturación si quieres permanecer en Spark.
-2. En **Project settings > General**, selecciona la app Android `co.rumora.rumora` y añade las huellas SHA-1 y SHA-256. Para obtener las huellas debug en Linux, ejecuta `keytool -list -v -alias androiddebugkey -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android`. Añade también las huellas de la clave de release antes de publicar.
-3. Vuelve a descargar `google-services.json` después de activar Google y actualizar las huellas. Registra/selecciona la app iOS `co.rumora.rumora` y descarga también el `GoogleService-Info.plist` actualizado.
-4. Coloca los archivos en `mobile/android/app/google-services.json` y `mobile/ios/Runner/GoogleService-Info.plist`. Ambos están excluidos por `.gitignore`; no los subas a Git.
-5. El OAuth Client ID Web de RUMORA ya está configurado como valor predeterminado en Flutter y en `backend/.dev.vars.example`. En producción, pega ese mismo ID al ejecutar `npx wrangler secret put GOOGLE_CLIENT_IDS --env production`. Si agregas más audiencias, sepáralas por comas. El Client ID no es un secreto; nunca incluyas un Client Secret en la app.
-6. El `REVERSED_CLIENT_ID` del plist está registrado como URL scheme de iOS en `Info.plist`.
-7. El cliente inicia sesión en Firebase Authentication con Google y sigue enviando el ID token de Google al Worker. El Worker conserva la autorización, las sesiones y los datos de negocio en D1; Firebase Authentication no sustituye el backend.
-8. Firebase Authentication es el único servicio Firebase usado en esta arquitectura Spark. Firestore, Cloud Functions y Firebase Storage no forman parte del despliegue actual; las operaciones de negocio siguen en el Worker y las imágenes permanecen deshabilitadas en producción hasta configurar almacenamiento.
-9. Para notificaciones push, el Worker puede continuar usando FCM HTTP v1. Configura las credenciales de servicio como secretos de Cloudflare; nunca las guardes en el cliente ni en Git.
-
----
-
-## 3. Compilación y Publicación en Tiendas
-
-### Android (APK de pruebas y AAB de producción)
 ```bash
 cd mobile
-flutter build apk --release --dart-define=API_BASE_URL=https://tu-worker.workers.dev
-flutter build appbundle --release --dart-define=API_BASE_URL=https://tu-worker.workers.dev
+flutter build ipa --release
 ```
-- Google Sign-In usa el OAuth Client ID Web configurado como valor público predeterminado en `AppConfig`. Puedes sobrescribirlo con `--dart-define=GOOGLE_SERVER_CLIENT_ID=...` si compilas para otro proyecto.
-- **Google Play Console:** requiere pago único de US\$25 al publicar oficialmente. Para pilotos locales (UIS/Bucaramanga) puede distribuirse el APK firmado a 0 COP.
 
-### iOS (IPA, TestFlight y App Store)
-- Requiere macOS + Xcode (local o runner `macos-latest` de GitHub Actions / Codemagic free tier 500 min/mes).
-- Para compilar `.ipa` firmado y subir a TestFlight/App Store se requiere membresía activa de **Apple Developer Program** (US\$99/año).
-```bash
-flutter build ipa --release --dart-define=API_BASE_URL=https://tu-worker.workers.dev
-```
+Google Play Console requiere su cuota de registro. Publicar en App Store o
+TestFlight requiere una membresía vigente de Apple Developer. Firma las
+aplicaciones con tus propias credenciales y no las guardes en Git.
+
+## Datos
+
+La migración se realiza sin importar los registros anteriores de D1/R2. La
+primera instalación Firebase inicia con Firestore y Storage vacíos, excepto por
+los datos iniciales que el backend incluya explícitamente.

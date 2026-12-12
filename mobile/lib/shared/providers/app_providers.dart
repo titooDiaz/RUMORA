@@ -1,17 +1,17 @@
+import 'dart:async';
 import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../core/config/app_config.dart';
 import '../../core/network/api_client.dart';
-import '../../core/storage/token_storage.dart';
 import '../models/models.dart';
 
-final tokenStorageProvider = Provider<TokenStorage>((ref) => TokenStorage());
-
 final apiClientProvider = Provider<RumoraApiClient>((ref) {
-  return RumoraApiClient(tokenStorage: ref.watch(tokenStorageProvider));
+  return RumoraApiClient();
 });
 
 class AuthState {
@@ -51,9 +51,15 @@ class AuthState {
 
 class AuthNotifier extends StateNotifier<AuthState> {
   final RumoraApiClient api;
-  final TokenStorage storage;
+  StreamSubscription<String>? _tokenRefreshSubscription;
 
-  AuthNotifier({required this.api, required this.storage}) : super(const AuthState());
+  AuthNotifier({required this.api}) : super(const AuthState());
+
+  @override
+  void dispose() {
+    unawaited(_tokenRefreshSubscription?.cancel());
+    super.dispose();
+  }
 
   String _platformName() {
     if (kIsWeb) return 'web';
@@ -62,9 +68,10 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   Future<void> restoreSession() async {
     state = state.copyWith(loading: true, clearError: true);
-    final token = await storage.getAccessToken();
-    if (token == null || token.isEmpty) {
-      state = state.copyWith(initialized: true, loading: false, clearUser: true);
+    final firebaseUser = FirebaseAuth.instance.currentUser;
+    if (firebaseUser == null) {
+      state =
+          state.copyWith(initialized: true, loading: false, clearUser: true);
       return;
     }
     try {
@@ -75,9 +82,12 @@ class AuthNotifier extends StateNotifier<AuthState> {
         user: RumoraUser.fromJson(res['user'] as Map<String, dynamic>),
         preferences: res['preferences'] as Map<String, dynamic>?,
       );
+      if (FirebaseAuth.instance.currentUser != null) {
+        await _registerMessagingToken(requestPermission: false);
+      }
     } catch (_) {
-      await storage.clear();
-      state = state.copyWith(initialized: true, loading: false, clearUser: true);
+      state =
+          state.copyWith(initialized: true, loading: false, clearUser: true);
     }
   }
 
@@ -98,7 +108,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final auth = await account.authentication;
       final idToken = auth.idToken;
       if (idToken == null || idToken.isEmpty) {
-        throw Exception('No se recibió idToken de Google. Configura GOOGLE_SERVER_CLIENT_ID.');
+        throw Exception(
+            'No se recibió idToken de Google. Configura GOOGLE_SERVER_CLIENT_ID.');
       }
       await FirebaseAuth.instance.signInWithCredential(
         GoogleAuthProvider.credential(
@@ -106,48 +117,21 @@ class AuthNotifier extends StateNotifier<AuthState> {
           accessToken: auth.accessToken,
         ),
       );
-      final res = await api.post('/api/v1/auth/google', data: {
-        'idToken': idToken,
+      final firebaseIdToken =
+          await FirebaseAuth.instance.currentUser?.getIdToken();
+      if (firebaseIdToken == null || firebaseIdToken.isEmpty) {
+        throw Exception('Firebase no entregó un token de sesión válido.');
+      }
+      final res = await api.post('/api/v1/auth/firebase', data: {
+        'idToken': firebaseIdToken,
         'platform': _platformName(),
       });
-      await storage.saveTokens(
-        accessToken: res['accessToken'] as String,
-        refreshToken: res['refreshToken'] as String,
-      );
       state = state.copyWith(
         initialized: true,
         loading: false,
         user: RumoraUser.fromJson(res['user'] as Map<String, dynamic>),
       );
-      return true;
-    } catch (e) {
-      state = state.copyWith(loading: false, error: e.toString());
-      return false;
-    }
-  }
-
-  Future<bool> signInDev({
-    required String email,
-    required String username,
-    String? displayName,
-  }) async {
-    state = state.copyWith(loading: true, clearError: true);
-    try {
-      final res = await api.post('/api/v1/auth/dev-login', data: {
-        'email': email.trim(),
-        'username': username.trim(),
-        'displayName': (displayName ?? username).trim(),
-        'platform': _platformName(),
-      });
-      await storage.saveTokens(
-        accessToken: res['accessToken'] as String,
-        refreshToken: res['refreshToken'] as String,
-      );
-      state = state.copyWith(
-        initialized: true,
-        loading: false,
-        user: RumoraUser.fromJson(res['user'] as Map<String, dynamic>),
-      );
+      await _registerMessagingToken();
       return true;
     } catch (e) {
       state = state.copyWith(loading: false, error: e.toString());
@@ -166,27 +150,75 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout({bool allDevices = false}) async {
+    await _removeMessagingToken();
+    await _tokenRefreshSubscription?.cancel();
+    _tokenRefreshSubscription = null;
     try {
       await api.post('/api/v1/auth/logout?all=$allDevices');
     } catch (_) {}
-    await storage.clear();
     await FirebaseAuth.instance.signOut();
     state = const AuthState(initialized: true);
   }
 
+  Future<void> _registerMessagingToken({bool requestPermission = true}) async {
+    if (kIsWeb) return;
+    try {
+      final messaging = FirebaseMessaging.instance;
+      var settings = await messaging.getNotificationSettings();
+      if (settings.authorizationStatus == AuthorizationStatus.notDetermined &&
+          requestPermission) {
+        settings = await messaging.requestPermission();
+      }
+      if (settings.authorizationStatus != AuthorizationStatus.authorized &&
+          settings.authorizationStatus != AuthorizationStatus.provisional) {
+        return;
+      }
+
+      final token = await messaging.getToken();
+      if (token != null && token.isNotEmpty) {
+        await _sendMessagingToken(token);
+      }
+
+      _tokenRefreshSubscription ??= messaging.onTokenRefresh.listen((token) {
+        unawaited(_sendMessagingToken(token).catchError((Object error) {
+          debugPrint('Failed to register refreshed FCM token: $error');
+        }));
+      });
+    } catch (error) {
+      debugPrint('Failed to register FCM token: $error');
+    }
+  }
+
+  Future<void> _sendMessagingToken(String token) async {
+    await api.post('/api/v1/notifications/device-tokens', data: {
+      'token': token,
+      'platform': _platformName(),
+    });
+  }
+
+  Future<void> _removeMessagingToken() async {
+    if (kIsWeb) return;
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null && token.isNotEmpty) {
+        await api.delete(
+          '/api/v1/notifications/device-tokens/${Uri.encodeComponent(token)}',
+        );
+      }
+    } catch (error) {
+      debugPrint('Failed to remove FCM token: $error');
+    }
+  }
+
   Future<void> deleteAccount() async {
     await api.delete('/api/v1/auth/account');
-    await storage.clear();
     await FirebaseAuth.instance.signOut();
     state = const AuthState(initialized: true);
   }
 }
 
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  return AuthNotifier(
-    api: ref.watch(apiClientProvider),
-    storage: ref.watch(tokenStorageProvider),
-  );
+  return AuthNotifier(api: ref.watch(apiClientProvider));
 });
 
 final locationsProvider = FutureProvider<List<RumoraLocation>>((ref) async {

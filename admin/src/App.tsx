@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { api } from './api';
+import { firebaseAuth } from './firebase';
 
 type Section = 'dashboard' | 'moderation' | 'users' | 'communities' | 'ads' | 'finance' | 'audit';
 
@@ -10,9 +12,6 @@ export function App() {
   const [loading, setLoading] = useState(false);
 
   // Auth / bootstrap state
-  const [email, setEmail] = useState('miguelitodiaz169@rumora.local');
-  const [username, setUsername] = useState('miguelitodiaz169');
-  const [googleIdToken, setGoogleIdToken] = useState('');
   const [bootstrapSecret, setBootstrapSecret] = useState('');
 
   // Data slices
@@ -34,20 +33,42 @@ export function App() {
   const [finDesc, setFinDesc] = useState('');
   const [finMonth, setFinMonth] = useState(new Date().toISOString().slice(0, 7));
 
-  async function refreshSession() {
-    if (!api.getToken()) return;
-    try {
-      const res = await api.me();
-      setUser(res.user);
-    } catch {
-      api.setToken(null);
-      setUser(null);
-    }
-  }
-
   useEffect(() => {
-    void refreshSession();
+    let cancelled = false;
+    const unsubscribe = onAuthStateChanged(firebaseAuth, async (firebaseUser) => {
+      if (!firebaseUser) {
+        api.setToken(null);
+        setUser(null);
+        return;
+      }
+
+      try {
+        const idToken = await firebaseUser.getIdToken();
+        api.setToken(idToken);
+        const res = await api.firebaseLogin(idToken);
+        if (!cancelled) setUser(res.user);
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Error de autenticación');
+          setUser(null);
+        }
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, []);
+
+  async function refreshSession() {
+    const firebaseUser = firebaseAuth.currentUser;
+    if (!firebaseUser) return;
+    const idToken = await firebaseUser.getIdToken();
+    api.setToken(idToken);
+    const res = await api.firebaseLogin(idToken);
+    setUser(res.user);
+  }
 
   async function loadSection(target: Section) {
     if (!user?.isAdmin) return;
@@ -84,27 +105,23 @@ export function App() {
     if (user?.isAdmin) void loadSection(section);
   }, [user, section]);
 
-  async function handleDevLogin(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    try {
-      const res = await api.devLogin(email, username);
-      api.setToken(res.accessToken);
-      setUser(res.user);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error de autenticación');
-    }
-  }
-
   async function handleGoogleTokenLogin(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     try {
-      const res = await api.googleLogin(googleIdToken.trim());
-      api.setToken(res.accessToken);
-      setUser(res.user);
+      await signInWithPopup(firebaseAuth, new GoogleAuthProvider());
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Token Google inválido');
+      setError(err instanceof Error ? err.message : 'Error de autenticación con Google');
+    }
+  }
+
+  async function handleSignOut() {
+    try {
+      await signOut(firebaseAuth);
+      api.setToken(null);
+      setUser(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo cerrar sesión');
     }
   }
 
@@ -145,27 +162,7 @@ export function App() {
         {error && <div className="alert">{error}</div>}
         <div className="card">
           <h3>Acceso con Google OAuth (Producción)</h3>
-          <form onSubmit={handleGoogleTokenLogin} style={{ display: 'grid', gap: 10 }}>
-            <input
-              className="input"
-              placeholder="Google ID Token verificado"
-              value={googleIdToken}
-              onChange={(e) => setGoogleIdToken(e.target.value)}
-              required
-            />
-            <button className="btn" type="submit">Entrar con Google</button>
-          </form>
-        </div>
-        <div className="card">
-          <h3>Acceso Local de Desarrollo</h3>
-          <p style={{ fontSize: 12, color: 'var(--muted)' }}>
-            Disponible únicamente cuando el backend corre en <code>ENVIRONMENT=development</code>.
-          </p>
-          <form onSubmit={handleDevLogin} style={{ display: 'grid', gap: 10 }}>
-            <input className="input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" />
-            <input className="input" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Usuario (ej. miguelitodiaz169)" />
-            <button className="btn" type="submit">Iniciar sesión local</button>
-          </form>
+          <button className="btn" onClick={handleGoogleTokenLogin}>Entrar con Google</button>
         </div>
       </div>
     );
@@ -196,10 +193,7 @@ export function App() {
           <button
             className="btn btn-secondary"
             style={{ marginTop: 12 }}
-            onClick={() => {
-              api.setToken(null);
-              setUser(null);
-            }}
+            onClick={() => void handleSignOut()}
           >
             Cerrar sesión
           </button>
@@ -237,10 +231,7 @@ export function App() {
         <button
           className="nav-btn"
           style={{ marginTop: 'auto', color: 'var(--danger)' }}
-          onClick={() => {
-            api.setToken(null);
-            setUser(null);
-          }}
+          onClick={() => void handleSignOut()}
         >
           Cerrar sesión
         </button>

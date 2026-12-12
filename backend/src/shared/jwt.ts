@@ -52,10 +52,12 @@ export async function verifyAccessToken(
   try {
     const key = await getHmacKey(secret);
     const sigBytes = base64UrlDecode(sigB64);
+    const signature = new ArrayBuffer(sigBytes.byteLength);
+    new Uint8Array(signature).set(sigBytes);
     const valid = await crypto.subtle.verify(
       'HMAC',
       key,
-      sigBytes,
+      signature,
       encoder.encode(`${headerB64}.${payloadB64}`)
     );
     if (!valid) return null;

@@ -2,10 +2,10 @@
 
 ## 1. Acceso y Bootstrap del Superadministrador (`miguelitodiaz169`)
 1. La cuenta `miguelitodiaz169` **no recibe privilegios por su nombre de usuario en la app**.
-2. Todos los permisos se verifican contra la tabla `admin_roles` en Cloudflare D1.
+2. Todos los permisos se verifican en el backend contra los roles de Firebase/Firestore.
 3. Para activar el primer `super_admin` (operación de uso único):
-   - Iniciar sesión con Google OAuth (o dev login en entorno local).
-   - Abrir el Panel Administrativo (`admin/`) o invocar `POST /api/v1/admin/bootstrap` enviando el secreto `ADMIN_BOOTSTRAP_SECRET`.
+   - Iniciar sesión con Google mediante Firebase Authentication.
+   - Configurar `ADMIN_BOOTSTRAP_SECRET` en Firebase Secret Manager y abrir el Panel Administrativo (`admin/`) para completar el bootstrap de una sola vez.
    - Verificar en `Auditoría` la entrada `admin_bootstrap_super_admin_granted`.
 4. Una vez activo, el botón **Administración** aparecerá automáticamente en el Perfil móvil y el Panel Web habilitará todas las secciones.
 
@@ -21,8 +21,9 @@
 - Los moderadores comunitarios gestionan su propia comunidad y **nunca ven la identidad privada** de publicaciones anónimas.
 - Si una autoridad legal o investigación de daño crítico requiere identificar un autor anónimo, el `super_admin` usa `POST /api/v1/moderation/investigate-anonymous` con `reportId` y justificación legal >= 20 caracteres; la acción queda grabada de forma inmutable en `audit_logs`.
 
-## 4. Operación Financiera y Control de Costos (0 COP)
+## 4. Operación Financiera y Control de Costos
 - Registrar ingresos **separando** etapa `estimated`, `invoiced` y `collected`.
 - Nunca registrar impresiones ni clics como dinero cobrado.
 - Registrar horas de desarrollo y mantenimiento bajo `labor_development` (`accrued`) aunque sean aportes no remunerados, para medir el punto de equilibrio real.
-- Revisar semanalmente **Dashboard & Cuotas** y el Cloudflare Dashboard para validar que Workers, D1 y R2 se mantienen por debajo del 70% de la capa gratuita.
+- Revisar semanalmente el uso de Firebase/Google Cloud, los registros de Cloud Functions y el gasto de Firestore y Storage.
+- Cloud Functions requiere el plan Blaze. Las alertas de presupuesto no detienen el gasto; se puede configurar un spend cap para Cloud Functions, teniendo en cuenta que puede pausar la API y el reporte de consumo puede retrasarse.

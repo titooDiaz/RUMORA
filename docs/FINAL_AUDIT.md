@@ -1,5 +1,10 @@
 # RUMORA — Informe Final de Cumplimiento (FASE 25)
 
+> **Histórico:** este informe describe la arquitectura Cloudflare anterior.
+> Fue supersedido por la migración Firebase y no certifica el estado actual ni
+> el despliegue de producción. Consulta [PROJECT_STATUS.md](../PROJECT_STATUS.md)
+> y [TEST_REPORT.md](../TEST_REPORT.md) para el estado vigente.
+
 **Fecha:** 2026-12-08  
 **Presupuesto ejercido:** `0 COP` (ningún servicio de pago contratado ni facturación automática habilitada)
 

@@ -1,12 +1,17 @@
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:8787';
+const API_BASE =
+  (import.meta.env.VITE_API_URL as string | undefined) ||
+  (import.meta.env.DEV
+    ? 'https://rumora-ae053.web.app'
+    : '');
+if (import.meta.env.PROD && API_BASE && !API_BASE.startsWith('https://')) {
+  throw new Error('Production VITE_API_URL must use HTTPS.');
+}
 
 export class AdminApiClient {
-  private token: string | null = localStorage.getItem('rumora_admin_token');
+  private token: string | null = null;
 
   setToken(token: string | null) {
     this.token = token;
-    if (token) localStorage.setItem('rumora_admin_token', token);
-    else localStorage.removeItem('rumora_admin_token');
   }
 
   getToken(): string | null {
@@ -29,15 +34,8 @@ export class AdminApiClient {
     return data as T;
   }
 
-  devLogin(email: string, username: string) {
-    return this.request<{ accessToken: string; user: Record<string, unknown> }>('/api/v1/auth/dev-login', {
-      method: 'POST',
-      body: JSON.stringify({ email, username, platform: 'web' }),
-    });
-  }
-
-  googleLogin(idToken: string) {
-    return this.request<{ accessToken: string; user: Record<string, unknown> }>('/api/v1/auth/google', {
+  firebaseLogin(idToken: string) {
+    return this.request<{ user: Record<string, unknown> }>('/api/v1/auth/firebase', {
       method: 'POST',
       body: JSON.stringify({ idToken, platform: 'web' }),
     });

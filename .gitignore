@@ -16,7 +16,10 @@ firebase-service-account*.json
 node_modules/
 dist/
 coverage/
+backend/lib/
 .wrangler/
+.firebase/
+.runtimeconfig.json
 .vite/
 *.tsbuildinfo
 npm-debug.log*

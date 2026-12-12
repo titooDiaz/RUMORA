@@ -2,6 +2,10 @@
 
 **Última actualización:** 2026-12-08
 
+> La infraestructura Cloudflare descrita en la matriz original fue sustituida
+> por Firebase. La migración no conserva datos anteriores; consulta
+> [PROJECT_STATUS.md](./PROJECT_STATUS.md) para el estado y los bloqueos actuales.
+
 | ID | Requisito Original | Fase | Implementación | Prueba / Verificación | Estado |
 |---|---|---|---|---|---|
 | REQ-01 | Ubicación opcional con selección manual (sin GPS obligatorio) | 6 | `backend/src/modules/locations/locations.routes.ts`, `mobile/lib/features/location/` | `backend/tests/integration-and-security.test.ts` + `flutter analyze` | `PROBADA` |
@@ -15,8 +19,8 @@
 | REQ-09 | Moderación estricta del daño sin censurar humor/opiniones/chismes/lenguaje coloquial | 16 | `shared/riskAnalyzer.ts` | `backend/tests/unit.test.ts` | `APROBADA` |
 | REQ-10 | Administración por administradores autorizados + bootstrap seguro `miguelitodiaz169` | 17 | `admin.routes.ts`, `admin/` SPA, `AdminScreen` | `integration-and-security.test.ts` + `widget_test.dart` | `APROBADA` |
 | REQ-11 | Analítica agregada (DAU/WAU/MAU, D1/D7/D30, sin vigilancia individual) | 17 | `GET /api/v1/admin/dashboard`, `admin/src/App.tsx`, `AdminScreen` | `integration-and-security.test.ts` + `admin` build | `APROBADA` |
-| REQ-12 | Base de datos recomendada (Cloudflare D1 SQLite) + migraciones desde cero | 2 | `backend/migrations/0001_initial_schema.sql` (34 tablas) | SQLite vacía + `wrangler d1 migrations apply --local` | `APROBADA` |
-| REQ-13 | Infraestructura Cloudflare (Workers + D1 + R2 + Pages) a 0 COP | 1, 3, 22 | `backend/wrangler.toml`, `COST_CONTROL.md`, `middleware/quota.ts` | `tsc --noEmit`, `vitest`, `admin` build | `APROBADA` |
+| REQ-12 | Persistencia Firebase Firestore; los datos anteriores se descartan | Migración Firebase | `backend/src/firebase-store.ts`, `firestore.rules`, `firestore.indexes.json` | Typecheck, tests Firebase y despliegue pendiente | `IMPLEMENTADA EN CÓDIGO` |
+| REQ-13 | Infraestructura Firebase (Functions + Firestore + Storage + Hosting); no se garantiza 0 COP | Migración Firebase | `firebase.json`, `backend/src/index.ts`, `COST_CONTROL.md` | Build local; despliegue bloqueado por configuración/facturación del propietario | `BLOQUEADA` |
 | REQ-14 | Notificaciones personalizables (FCM Android/iOS + preferencias + antiduplicados) | 15 | `notifications.service.ts`, `shared/fcm.ts`, `NotificationsScreen`, `SettingsScreen` | `integration-and-security.test.ts` (requiere credenciales Firebase para push real en dispositivo) | `PROBADA` |
 | REQ-15 | Lanzamiento abierto (sin invitación obligatoria ni correo UIS) | 4 | `auth.routes.ts`, `LoginScreen` | `integration-and-security.test.ts` | `APROBADA` |
 | REQ-16 | Monetización por publicidad de negocios locales discreta cada 8–12 posts sin PII | 18 | `advertising.routes.ts`, `feed.routes.ts`, `admin/`, `AdvertiserScreen`, `AdCampaignsScreen`, `RumoraAdCard` | `integration-and-security.test.ts` + `widget_test.dart` | `APROBADA` |

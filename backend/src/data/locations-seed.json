@@ -1,0 +1,432 @@
+[
+  {
+    "id": "loc_co",
+    "parent_id": null,
+    "type": "country",
+    "name": "Colombia",
+    "slug": "colombia",
+    "approx_lat": 4.5709,
+    "approx_lng": -74.2973,
+    "is_active": true
+  },
+  {
+    "id": "loc_santander",
+    "parent_id": "loc_co",
+    "type": "department",
+    "name": "Santander",
+    "slug": "santander",
+    "approx_lat": 7.1254,
+    "approx_lng": -73.1198,
+    "is_active": true
+  },
+  {
+    "id": "loc_bucaramanga",
+    "parent_id": "loc_santander",
+    "type": "municipality",
+    "name": "Bucaramanga",
+    "slug": "bucaramanga",
+    "approx_lat": 7.1193,
+    "approx_lng": -73.1227,
+    "is_active": true
+  },
+  {
+    "id": "loc_floridablanca",
+    "parent_id": "loc_santander",
+    "type": "municipality",
+    "name": "Floridablanca",
+    "slug": "floridablanca",
+    "approx_lat": 7.0622,
+    "approx_lng": -73.0864,
+    "is_active": true
+  },
+  {
+    "id": "loc_giron",
+    "parent_id": "loc_santander",
+    "type": "municipality",
+    "name": "Girón",
+    "slug": "giron",
+    "approx_lat": 7.0682,
+    "approx_lng": -73.1698,
+    "is_active": true
+  },
+  {
+    "id": "loc_piedecuesta",
+    "parent_id": "loc_santander",
+    "type": "municipality",
+    "name": "Piedecuesta",
+    "slug": "piedecuesta",
+    "approx_lat": 6.9897,
+    "approx_lng": -73.0507,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_cabecera",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "Cabecera del Llano",
+    "slug": "cabecera-del-llano",
+    "approx_lat": 7.1173,
+    "approx_lng": -73.1095,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_sotomayor",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "Sotomayor",
+    "slug": "sotomayor",
+    "approx_lat": 7.1205,
+    "approx_lng": -73.1135,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_san_alonso",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "San Alonso",
+    "slug": "san-alonso",
+    "approx_lat": 7.1318,
+    "approx_lng": -73.1202,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_san_francisco",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "San Francisco",
+    "slug": "san-francisco",
+    "approx_lat": 7.1322,
+    "approx_lng": -73.1275,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_centro",
+    "parent_id": "loc_bucaramanga",
+    "type": "sector",
+    "name": "Centro",
+    "slug": "centro-bucaramanga",
+    "approx_lat": 7.1195,
+    "approx_lng": -73.1258,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_real_de_minas",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "Real de Minas",
+    "slug": "real-de-minas",
+    "approx_lat": 7.1086,
+    "approx_lng": -73.1246,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_ciudadela",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "Ciudadela Real de Minas",
+    "slug": "ciudadela-real-de-minas",
+    "approx_lat": 7.1059,
+    "approx_lng": -73.1225,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_provenza",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "Provenza",
+    "slug": "provenza",
+    "approx_lat": 7.0868,
+    "approx_lng": -73.118,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_mutis",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "Mutis",
+    "slug": "mutis",
+    "approx_lat": 7.1055,
+    "approx_lng": -73.1338,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_mejoras_publicas",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "Mejoras Públicas",
+    "slug": "mejoras-publicas",
+    "approx_lat": 7.1219,
+    "approx_lng": -73.1167,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_el_prado",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "El Prado",
+    "slug": "el-prado",
+    "approx_lat": 7.1182,
+    "approx_lng": -73.1112,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_alvarez",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "Álvarez",
+    "slug": "alvarez",
+    "approx_lat": 7.1268,
+    "approx_lng": -73.1118,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_morrorico",
+    "parent_id": "loc_bucaramanga",
+    "type": "sector",
+    "name": "Morrorico",
+    "slug": "morrorico",
+    "approx_lat": 7.1335,
+    "approx_lng": -73.106,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_la_universidad",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "La Universidad",
+    "slug": "la-universidad",
+    "approx_lat": 7.1398,
+    "approx_lng": -73.1215,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_antonia_santos",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "Antonia Santos",
+    "slug": "antonia-santos",
+    "approx_lat": 7.1245,
+    "approx_lng": -73.121,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_norte",
+    "parent_id": "loc_bucaramanga",
+    "type": "sector",
+    "name": "Norte / Kennedy",
+    "slug": "norte-kennedy",
+    "approx_lat": 7.1518,
+    "approx_lng": -73.132,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_la_aurora",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "La Aurora",
+    "slug": "la-aurora",
+    "approx_lat": 7.1256,
+    "approx_lng": -73.1162,
+    "is_active": true
+  },
+  {
+    "id": "loc_bga_diamante",
+    "parent_id": "loc_bucaramanga",
+    "type": "barrio",
+    "name": "Diamante II",
+    "slug": "diamante-ii",
+    "approx_lat": 7.0952,
+    "approx_lng": -73.1155,
+    "is_active": true
+  },
+  {
+    "id": "loc_flo_canaveral",
+    "parent_id": "loc_floridablanca",
+    "type": "barrio",
+    "name": "Cañaveral",
+    "slug": "canaveral",
+    "approx_lat": 7.0715,
+    "approx_lng": -73.1055,
+    "is_active": true
+  },
+  {
+    "id": "loc_flo_lagos",
+    "parent_id": "loc_floridablanca",
+    "type": "barrio",
+    "name": "Lagos",
+    "slug": "lagos-floridablanca",
+    "approx_lat": 7.0695,
+    "approx_lng": -73.1008,
+    "is_active": true
+  },
+  {
+    "id": "loc_flo_foscal",
+    "parent_id": "loc_floridablanca",
+    "type": "sector",
+    "name": "Sector FOSCAL / El Bosque",
+    "slug": "sector-foscal-el-bosque",
+    "approx_lat": 7.068,
+    "approx_lng": -73.1088,
+    "is_active": true
+  },
+  {
+    "id": "loc_flo_casco_antiguo",
+    "parent_id": "loc_floridablanca",
+    "type": "sector",
+    "name": "Casco Antiguo Floridablanca",
+    "slug": "casco-antiguo-floridablanca",
+    "approx_lat": 7.0625,
+    "approx_lng": -73.0865,
+    "is_active": true
+  },
+  {
+    "id": "loc_flo_la_cumbre",
+    "parent_id": "loc_floridablanca",
+    "type": "barrio",
+    "name": "La Cumbre",
+    "slug": "la-cumbre",
+    "approx_lat": 7.0612,
+    "approx_lng": -73.0745,
+    "is_active": true
+  },
+  {
+    "id": "loc_flo_ruitoque",
+    "parent_id": "loc_floridablanca",
+    "type": "sector",
+    "name": "Ruitoque",
+    "slug": "ruitoque",
+    "approx_lat": 7.0435,
+    "approx_lng": -73.0815,
+    "is_active": true
+  },
+  {
+    "id": "loc_gir_centro_historico",
+    "parent_id": "loc_giron",
+    "type": "sector",
+    "name": "Centro Histórico Girón",
+    "slug": "centro-historico-giron",
+    "approx_lat": 7.0684,
+    "approx_lng": -73.1695,
+    "is_active": true
+  },
+  {
+    "id": "loc_gir_poblado",
+    "parent_id": "loc_giron",
+    "type": "barrio",
+    "name": "El Poblado",
+    "slug": "el-poblado-giron",
+    "approx_lat": 7.0735,
+    "approx_lng": -73.163,
+    "is_active": true
+  },
+  {
+    "id": "loc_gir_rio_frio",
+    "parent_id": "loc_giron",
+    "type": "sector",
+    "name": "Río Frío",
+    "slug": "rio-frio",
+    "approx_lat": 7.078,
+    "approx_lng": -73.152,
+    "is_active": true
+  },
+  {
+    "id": "loc_pie_centro",
+    "parent_id": "loc_piedecuesta",
+    "type": "sector",
+    "name": "Centro Piedecuesta",
+    "slug": "centro-piedecuesta",
+    "approx_lat": 6.9892,
+    "approx_lng": -73.0504,
+    "is_active": true
+  },
+  {
+    "id": "loc_pie_barroblanco",
+    "parent_id": "loc_piedecuesta",
+    "type": "barrio",
+    "name": "Barroblanco",
+    "slug": "barroblanco",
+    "approx_lat": 7.001,
+    "approx_lng": -73.0565,
+    "is_active": true
+  },
+  {
+    "id": "loc_pie_san_cristobal",
+    "parent_id": "loc_piedecuesta",
+    "type": "barrio",
+    "name": "San Cristóbal",
+    "slug": "san-cristobal-piedecuesta",
+    "approx_lat": 6.9835,
+    "approx_lng": -73.0462,
+    "is_active": true
+  },
+  {
+    "id": "loc_uni_uis",
+    "parent_id": "loc_bucaramanga",
+    "type": "university",
+    "name": "Universidad Industrial de Santander (UIS)",
+    "slug": "uis",
+    "approx_lat": 7.1408,
+    "approx_lng": -73.1211,
+    "is_active": true
+  },
+  {
+    "id": "loc_uni_unab",
+    "parent_id": "loc_bucaramanga",
+    "type": "university",
+    "name": "Universidad Autónoma de Bucaramanga (UNAB)",
+    "slug": "unab",
+    "approx_lat": 7.1167,
+    "approx_lng": -73.1052,
+    "is_active": true
+  },
+  {
+    "id": "loc_uni_upb",
+    "parent_id": "loc_piedecuesta",
+    "type": "university",
+    "name": "Universidad Pontificia Bolivariana (UPB)",
+    "slug": "upb-bucaramanga",
+    "approx_lat": 7.0378,
+    "approx_lng": -73.0695,
+    "is_active": true
+  },
+  {
+    "id": "loc_uni_usta",
+    "parent_id": "loc_bucaramanga",
+    "type": "university",
+    "name": "Universidad Santo Tomás (USTA)",
+    "slug": "usta-bucaramanga",
+    "approx_lat": 7.1297,
+    "approx_lng": -73.1225,
+    "is_active": true
+  },
+  {
+    "id": "loc_uni_udes",
+    "parent_id": "loc_bucaramanga",
+    "type": "university",
+    "name": "Universidad de Santander (UDES)",
+    "slug": "udes",
+    "approx_lat": 7.1052,
+    "approx_lng": -73.0958,
+    "is_active": true
+  },
+  {
+    "id": "loc_uni_uts",
+    "parent_id": "loc_bucaramanga",
+    "type": "university",
+    "name": "Unidades Tecnológicas de Santander (UTS)",
+    "slug": "uts",
+    "approx_lat": 7.1045,
+    "approx_lng": -73.1235,
+    "is_active": true
+  },
+  {
+    "id": "loc_uni_udi",
+    "parent_id": "loc_bucaramanga",
+    "type": "university",
+    "name": "Universidad de Investigación y Desarrollo (UDI)",
+    "slug": "udi",
+    "approx_lat": 7.1286,
+    "approx_lng": -73.1258,
+    "is_active": true
+  }
+]
